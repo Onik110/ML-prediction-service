@@ -144,7 +144,6 @@ class SystemManager:
         transaction_id = self._generate_transaction_id()
         user.balance.subtract(transaction_id, user_id, amount)
         print(f"С баланса пользователя c id={user_id} списано {amount}.")
-
     
 
 @dataclass
