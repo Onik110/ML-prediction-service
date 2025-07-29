@@ -1,0 +1,49 @@
+version: '3'
+services:
+  app: 
+    build: app
+    # image: event-planner-api:latest
+    container_name: event-planner-app
+    env_file:
+      - ./app/.env
+    volumes:
+      - ./app:/app
+    networks:
+      - event-planner-networks
+
+  web-proxy:
+    build: ./nginx
+    image: nginx:1.19
+    depends_on:
+      - app
+    ports:
+      - 80:80
+      - 443:443
+    networks:
+      - event-planner-networks
+
+  rabbitmq:
+    build: ./rabbitmq
+    image: rabbitmq:3.8
+    ports:
+      - 15672:15672
+      - 5672:5672
+    volumes:
+    - ./rabbitmq_volume:/var/lib/rabbitmq
+    restart: on-failure 
+
+
+  database:
+    build: ./database
+    image: postgres:14
+    volumes: 
+    - ./database_volume:/var/lib/postgresql/data
+
+volumes:
+  rabbitmq_volume:
+  database_volume:
+
+networks:
+  event-planner-networks:
+    name: event-planner-networks
+    driver: bridge
