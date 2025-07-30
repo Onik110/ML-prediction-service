@@ -12,7 +12,6 @@ services:
       - event-planner-networks
 
   web-proxy:
-    build: ./nginx
     image: nginx:1.19
     depends_on:
       - app
@@ -23,21 +22,19 @@ services:
       - event-planner-networks
 
   rabbitmq:
-    build: ./rabbitmq
-    image: rabbitmq:3.8
+    image: rabbitmq:management
     ports:
       - 15672:15672
       - 5672:5672
     volumes:
-    - ./rabbitmq_volume:/var/lib/rabbitmq
+    - rabbitmq_volume:/var/lib/rabbitmq
     restart: on-failure 
 
 
   database:
-    build: ./database
     image: postgres:14
     volumes: 
-    - ./database_volume:/var/lib/postgresql/data
+    - database_volume:/var/lib/postgresql/data
 
 volumes:
   rabbitmq_volume:
