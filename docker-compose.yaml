@@ -1,13 +1,13 @@
 version: '3'
 services:
   app: 
-    build: app
+    build: ./app
     # image: event-planner-api:latest
     container_name: event-planner-app
-    env_file:
-      - ./app/.env
     volumes:
       - ./app:/app
+    env_file:
+    - .env  
     networks:
       - event-planner-networks
 
@@ -21,23 +21,33 @@ services:
     networks:
       - event-planner-networks
 
-  rabbitmq:
-    image: rabbitmq:management
-    ports:
-      - 15672:15672
-      - 5672:5672
-    volumes:
-    - rabbitmq_volume:/var/lib/rabbitmq
-    restart: on-failure 
+  # rabbitmq:
+  #   image: rabbitmq:management
+  #   ports:
+  #     - 15672:15672
+  #     - 5672:5672
+  #   volumes:
+  #   - rabbitmq_volume:/var/lib/rabbitmq
+  #   restart: on-failure 
 
 
-  database:
-    image: postgres:14
+  db:
+    image: postgres:16-alpine
+    container_name: event-planner-db
+    restart: unless-stopped
     volumes: 
     - database_volume:/var/lib/postgresql/data
+    environment:
+      POSTGRES_USER: ${DB_USER}
+      POSTGRES_PASSWORD: ${DB_PASS}
+      POSTGRES_DB: ${DB_NAME}
+    ports:
+      - "5432:5432"
+    networks:
+      - event-planner-networks
 
 volumes:
-  rabbitmq_volume:
+  # rabbitmq_volume:
   database_volume:
 
 networks:
