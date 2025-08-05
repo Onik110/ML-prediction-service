@@ -1,5 +1,6 @@
 sqlmodel==0.0.24
 bcrypt==3.2.0
-SQLAlchemy==2.0.42
+passlib[bcrypt]
 psycopg2-binary==2.9.10
 pydantic-settings
+

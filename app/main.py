@@ -1,15 +1,54 @@
+from sqlmodel import Session
 from database.config import get_settings
 from database.database import init_db, get_database_engine
-from sqlmodel import Session
+from services.user_service import UserService
+from services.balance_service import BalanceService, TransactionType
+from services.prediction_service import PredictionService
+from services.ml_task_service import MLTaskService
+from services.admin_service import AdminService
+from services.transaction_service import TransactionService
 
-from services.service import SystemManager
-from models.model import MLModel
-from user.user import Admin
 
+def create_demo_data():
+    engine = get_database_engine()
+    
+    with Session(engine) as session:
 
-if __name__ == '__main__':
+        user_service = UserService(session)
+        balance_service = BalanceService(session)
+        prediction_service = PredictionService(session)
+        ml_task_service = MLTaskService(session)
+        admin_service = AdminService(session)
+        transaction_service = TransactionService(session)
 
+        print("Создаем демо-пользователя")
+        user = user_service.create_user("test@yandex.ru", "password123")
+        print(f"Создан пользователь: {user.email} (ID: {user.id})")
+
+        balance_service.top_up(user, 100)
+        print(f"Баланс: {balance_service.get_balance(user)}")
+
+        task = ml_task_service.run_query(user.id, "<название модели>", "<Текст запроса>")
+        print(f"Создана ml-задача: {task.model_name}")
+
+        admin = user_service.create_user("admin@yandex.ru", "admin123")
+        print(f"Создан администратор: {admin.email}")
+
+        print("\n--- История транзакций ---")
+        for t in transaction_service.get_transaction_history(user.id):
+            print(t)
+
+        print("\n--- История предсказаний ---")
+        for p in prediction_service.get_history(user.id):
+            print(p)
+
+        print("\n--- ML-запросы ---")
+        for t in admin_service.view_user_tasks(user.id):
+            print(t)
+
+if __name__ == "__main__":
     settings = get_settings()
+
     print(settings.DB_HOST)
     print(settings.DB_NAME)
     print(settings.DB_USER)
@@ -17,47 +56,4 @@ if __name__ == '__main__':
     init_db(drop_all=True)
     print("Init DB has been success")
 
-    
-    engine = get_database_engine()
-    
-    with Session(engine) as session:
-        print("Начало сессии")
-
-        service = SystemManager(session=session)
-
-
-        user = service.registration_user(email="test@yandex.ru", password="test_password_123")
-        print(f"Пользователь зарегистрирован: {user.user_email} (ID: {user.user_id})")
-                
-
-        service.top_up_balance(user.user_id, 50)
-        print(f"Баланс после пополнения: {user.balance.amount}")
-        
-        ml_model = MLModel("Ответ модели:", service)
-        prediction = ml_model.run_operation(user.user_id)
-        print(f"Баланс после ML операции: {user.balance.amount}")
-
-        admin_user = service.registration_user(email="admin@crt.ru", password="12345678")
-        admin = Admin(user=admin_user, session=session)  
-        print(f"Администратор создан: {admin.user_email} (ID: {admin.user_id})")
-
-      
-        service.top_up_balance(user.user_id, 100)
-        print(f"Баланс после пополнения администратором: {user.balance.amount}")
-
-        print("\n--- История транзакций пользователя ---")
-        transactions = admin.view_user_transactions(user.user_id)
-        if transactions:
-            for t in transactions:
-                print(t)
-        else:
-            print("Нет транзакций.")
-
-        print("\n--- История предсказаний пользователя ---")
-        predictions = admin.view_user_predictions(user.user_id)
-        if predictions:
-            for p in predictions:
-                print(p)
-        else:
-            print("Нет предсказаний.")
-
+    create_demo_data()

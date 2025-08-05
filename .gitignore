@@ -206,3 +206,5 @@ __marimo__/
 
 # Streamlit
 .streamlit/secrets.toml
+
+/ml_service_venv

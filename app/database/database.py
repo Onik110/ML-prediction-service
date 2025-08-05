@@ -17,6 +17,7 @@ def get_database_engine():
 
 engine = get_database_engine()
 
+@contextmanager
 def get_session():
     with Session(engine) as session:
         yield session
