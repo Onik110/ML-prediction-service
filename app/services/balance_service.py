@@ -49,5 +49,3 @@ class BalanceService:
         ).all()
 
         return sum(income, 0) - sum(expenses, 0)
-
-    

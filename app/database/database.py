@@ -2,6 +2,11 @@ from sqlmodel import SQLModel, Session, create_engine
 from contextlib import contextmanager
 from .config import get_settings
 
+from models.user import User
+from models.transaction import Transaction
+from models.prediction import MLPrediction
+from models.ml_task import MLTask
+
 def get_database_engine():
     settings = get_settings()
 
@@ -17,7 +22,7 @@ def get_database_engine():
 
 engine = get_database_engine()
 
-@contextmanager
+
 def get_session():
     with Session(engine) as session:
         yield session

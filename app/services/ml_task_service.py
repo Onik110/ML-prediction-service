@@ -48,35 +48,44 @@ class MLTaskService:
 
         try:
             task.status = TaskStatus.PROCESSING
+            self.session.add(task)
             self.session.commit()
 
-            # Запускаем модель
-            # здесь подключение модели, отправка запроса и результат предсказания
-            result = 'good'
+            try:
+                # Запускаем модель
+                # здесь подключение модели, отправка запроса и результат предсказания
+                result = 'good'
 
-            # сохраняем результат
-            prediction = MLPrediction(
-                user_id=task.user_id,
-                model_name=task.model_name,
-                prediction_result=result
-            )
+                # Сохранение результата
+                prediction = MLPrediction(
+                    user_id=task.user_id,
+                    model_name=task.model_name,
+                    prediction_result=result
+                )
+                saved_prediction = self.prediction_service.add_prediction(prediction)
+            except Exception as e:
+                print(f'Ошибка при получении запроса')
+                raise
 
-            saved_prediction = self.prediction_service.add_prediction(prediction)
 
-            # Завершаем задачу
+            # Успешное завершение
             task.status = TaskStatus.DONE
             task.completed_at = datetime.now()
             self.session.add(task)
             self.session.commit()
 
             print(f"ML-задача {task_id} выполнена: {result}")
-            return saved_prediction  
+            return saved_prediction
 
         except Exception as e:
+            self.balance_service.top_up(user=user, amount=10)
             task.status = TaskStatus.FAILED
+            task.completed_at = datetime.now()
             self.session.add(task)
             self.session.commit()
-            raise e
+
+            print(f"ML-задача {task_id} завершена с ошибкой: {str(e)}")
+            raise 
         
 
     def run_query(self, user_id: int, model_name: str, input_data: str) -> MLPrediction:

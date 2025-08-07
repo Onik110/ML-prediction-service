@@ -11,9 +11,16 @@ class UserService:
         self._validate_password(password_)
         self.password = self._hash_password(password_)
 
+    def validate_email(self, email_: str) -> bool:
+
+        pattern = re.compile(r'^[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}$')
+        if not pattern.match(email_):
+            raise ValueError("Invalid email format. Example: user@example.com")
+        return True
+
     def _validate_password(self, password_: str):
         if len(password_) < 8:
-            raise ValueError("Пароль должен содержать минимум 8 символов")
+            raise ValueError("The password must contain at least 8 characters!")
     
     def _hash_password(self, password_: str) -> str:
         return bcrypt.hashpw(password_.encode('utf-8'), bcrypt.gensalt()).decode('utf-8')
@@ -26,13 +33,17 @@ class UserService:
 
     def get_by_email(self, email: str) -> User | None:
         return self.session.exec(select(User).where(User.email == email)).first()
-
+  
     def get_by_id(self, user_id: int) -> User | None:
         return self.session.get(User, user_id)
 
     def create_user(self, email: str, password: str) -> User:
         if self.get_by_email(email):
             raise ValueError("Пользователь с таким email уже существует")
+
+        self.validate_email(email)
+        self._validate_password(password)
+
 
         user = User(
             email=email,
@@ -43,3 +54,6 @@ class UserService:
         self.session.refresh(user)
 
         return user
+
+    def get_all_users(self) -> list[User]:
+        return self.session.exec(select(User)).all()
