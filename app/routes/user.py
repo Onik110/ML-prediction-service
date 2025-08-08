@@ -1,10 +1,8 @@
 from fastapi import APIRouter, HTTPException, status, Depends
 from database.database import get_session
 from models.user_log_aut import UserCreateLogin
-from services.balance_service import BalanceService
 from services.user_service import UserService
-from services.ml_task_service import MLTaskService
-from services.prediction_service import PredictionService
+from services.transaction_service import TransactionService
 from models.user import User
 from typing import Dict, List
 import logging
@@ -84,11 +82,11 @@ async def signin(data: UserCreateLogin, session=Depends(get_session)) -> Dict[st
             detail="Wrong password"
         )
     
-    return {'messange': 'User signed in successfully'} 
+    return {'message': 'User signed in successfully'} 
 
 
 @user_route.get(
-    "/all_users",
+    "/all-users",
     response_model=List[User],
     status_code=status.HTTP_200_OK,
     summary="Get all users",
@@ -107,72 +105,5 @@ def get_all_users(session=Depends(get_session)):
             detail="Failed to retrieve users"
         )
 
-
-# просмотр баланса 
-@user_route.get('/view_balance')
-async def view_balance(user_id: int, session=Depends(get_session)):
-    user_service = UserService(session)
-    balance_service = BalanceService(session)
-
-    user = user_service.get_by_id(user_id)
-    if not user:
-        raise HTTPException(
-            status_code=status.HTTP_404_NOT_FOUND,
-            detail=f"User with ID {user_id} not found"
-        )
-
-    balance = balance_service.get_balance(user)
-    return {"user_id": user_id, "balance": balance}
-
-
-# пополнение баланса
-@user_route.post('/top_up_balance')
-async def top_up_balance(email: str, amount: int, session=Depends(get_session)):
-    user_service = UserService(session)
-    balance_service = BalanceService(session)
-
-    user = user_service.get_by_email(email)
-    if not user:
-        raise HTTPException(
-            status_code=status.HTTP_404_NOT_FOUND,
-            detail=f"User with email {email} not found"
-        )
-    try:
-        balance_service.top_up(user, amount)
-    except Exception as e:
-        raise HTTPException(
-            status_code=status.HTTP_400_BAD_REQUEST,
-            detail="The amount must be an integer greater than 0"
-        )
-    return { f"Balance user with ID {email} succesful top up {amount}"}
-
-
-# отправка данных для предсказания
-@user_route.post('/prediction')
-async def prediction(user_id: int, model_name: str, input_data: str, session=Depends(get_session)):
-    prediction = MLTaskService(session)
-    try:
-        prediction.run_query(user_id, model_name, input_data)
-        return {'Your question sent successfully!'}
-    except Exception as e:
-        logger.error(f"Error prediction task: {str(e)}")
-        raise HTTPException(
-            status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
-            detail="Failed to prediction"
-        )
-
-
-# просмотр истории предсказаний
-@user_route.get('/view_predictions')
-async def prediction(user_id: int, session=Depends(get_session)):
-    prediction = PredictionService(session)
-    try:
-        return prediction.get_history(user_id)
-    except Exception as e:
-        logger.error(f"Error prediction task: {str(e)}")
-        raise HTTPException(
-            status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
-            detail="Failed to prediction"
-        )
     
 

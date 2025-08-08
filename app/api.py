@@ -3,6 +3,9 @@ from database.config import get_settings
 from database.database import init_db
 from routes.home import home_route
 from routes.user import user_route
+from routes.balance import balance_route
+from routes.prediction import prediction_route
+from routes.transaction import transaction_route
 import uvicorn
 import logging
 
@@ -21,6 +24,9 @@ def create_application() -> FastAPI:
 
     app.include_router(home_route, tags=['Home']) 
     app.include_router(user_route, prefix='/api/users', tags=['Users']) 
+    app.include_router(balance_route, prefix='/api/balance', tags=['Balance'])
+    app.include_router(prediction_route, prefix='/api/predictions', tags=['Predictions'])
+    app.include_router(transaction_route, prefix='/api/transactions', tags=['Transactions'])
 
     return app
 
