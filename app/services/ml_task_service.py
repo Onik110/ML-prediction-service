@@ -1,5 +1,6 @@
 from datetime import datetime
 from sqlmodel import Session
+import requests
 from models.ml_task import MLTask, TaskStatus
 from models.prediction import MLPrediction
 from services.user_service import UserService
@@ -52,17 +53,31 @@ class MLTaskService:
             self.session.commit()
 
             try:
-                # Запускаем модель
-                # здесь подключение модели, отправка запроса и результат предсказания
-                result = 'good'
+                ollama_url = "http://ollama:11435/api/generate"
+                prompt = task.input_data
+                model_name = "llama3"
+
+                payload = {
+                    "model": model_name,
+                    "prompt": prompt,
+                    "stream": False
+                }
+
+                response = requests.post(ollama_url, json=payload, timeout=30)
+                if response.status_code == 200:
+                    result_json = response.json()
+                    prediction_result = result_json.get("response", "").strip()
+                else:
+                    raise Exception(f"Ollama error: {response.status_code} - {response.text}")
 
                 # Сохранение результата
                 prediction = MLPrediction(
                     user_id=task.user_id,
                     model_name=task.model_name,
-                    prediction_result=result
+                    prediction_result=prediction_result
                 )
                 saved_prediction = self.prediction_service.add_prediction(prediction)
+
             except Exception as e:
                 print(f'Ошибка при получении запроса')
                 raise
@@ -74,8 +89,11 @@ class MLTaskService:
             self.session.add(task)
             self.session.commit()
 
-            print(f"ML-задача {task_id} выполнена: {result}")
-            return saved_prediction
+            print(f"ML-задача {task_id} выполнена: {prediction_result}")
+            return {
+                "model_name": prediction.model_name,
+                "prediction_result": prediction.prediction_result
+            }
 
         except Exception as e:
             self.balance_service.top_up(user=user, amount=10)
@@ -88,7 +106,8 @@ class MLTaskService:
             raise 
         
 
-    def run_query(self, user_id: int, model_name: str, input_data: str) -> MLPrediction:
+    # def run_query(self, user_id: int, model_name: str, input_data: str) -> MLPrediction:
 
-        task = self.create_task(user_id, model_name, input_data)
-        return self.run_task(task.id)
+    #     task = self.create_task(user_id, model_name, input_data)
+    #     return self.run_task(task.id)
+

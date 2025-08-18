@@ -2,6 +2,7 @@ from enum import Enum
 from datetime import datetime
 from sqlmodel import SQLModel, Field, Relationship
 from typing import Optional
+from pydantic import BaseModel
 
 class TaskStatus(str, Enum):
     PENDING = "в ожидании"
@@ -19,3 +20,5 @@ class MLTask(SQLModel, table=True):
     completed_at: Optional[datetime] = None
 
     user: Optional["User"] = Relationship(back_populates="ml_tasks")
+
+ 

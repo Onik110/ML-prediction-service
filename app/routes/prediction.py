@@ -9,7 +9,7 @@ logger = logging.getLogger(__name__)
 prediction_route = APIRouter()
 
 # просмотр истории предсказаний
-@prediction_route.get("")
+@prediction_route.get("/all")
 async def view_predictions(user_id: int, session=Depends(get_session)):
     prediction = PredictionService(session)
     try:
@@ -21,18 +21,15 @@ async def view_predictions(user_id: int, session=Depends(get_session)):
             detail="Failed to prediction"
         )
 
-# отправка данных для предсказания
-@prediction_route.post("")
-async def create_prediction(user_id: int, model_name: str, input_data: str, session=Depends(get_session)):
-    prediction = MLTaskService(session)
+# просмотр ответа на текущий запрос
+@prediction_route.get("/current")
+async def get_prediction_result(task_id: int, session=Depends(get_session)):
     try:
-        prediction.run_query(user_id, model_name, input_data)
-        return {'Your question sent successfully!'}
+        ml_task_service = MLTaskService(session)
+        return ml_task_service.run_task(task_id=task_id)
     except Exception as e:
-        logger.error(f"Error prediction task: {str(e)}")
+        logger.error(f"Error creating prediction: {str(e)}")
         raise HTTPException(
             status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
-            detail="Failed to prediction"
+            detail="Failed to send task"
         )
-
-

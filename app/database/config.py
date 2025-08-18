@@ -30,6 +30,7 @@ class Settings(BaseSettings):
         if not all([self.DB_HOST, self.DB_NAME, self.DB_PASS, self.DB_USER]):
             raise ValueError("Missing requeired database configuration")
 
+
 @lru_cache()
 def get_settings() -> Settings:
     settings = Settings()

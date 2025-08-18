@@ -206,5 +206,5 @@ __marimo__/
 
 # Streamlit
 .streamlit/secrets.toml
-
+/qaps
 /ml_service_venv

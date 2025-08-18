@@ -1,69 +1,169 @@
-version: '3'
-services:
-  app: 
-    build: ./app
-    # image: event-planner-api:latest
-    container_name: event-planner-app
-    env_file:
-    - .env 
-    ports:
-    - "8080:8080" 
-    volumes:
-      - ./app:/app
-    depends_on:
-      - db
-    networks:
-      - event-planner-networks
-    healthcheck:
-      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:8080/health')"]
-      interval: 30s
-      timeout: 10s
-      retries: 3
-      start_period: 20s
+  # version: '3'
+  services:
+    app:
+      build: ./app/
+      container_name: event-planner-app
+      env_file:
+        - ./app/.env
+      ports:
+        - "8080:8080"
+      volumes:
+        - ./app:/app
+      depends_on:
+        db:
+          condition: service_healthy
+        # ollama:
+        #   condition: service_healthy
+        # rabbitmq:
+        #   condition: service_healthy
+      networks:
+        - event-planner-networks
+      healthcheck:
+        test: ["CMD", "curl", "-f", "http://localhost:8080/health"]
+        interval: 30s
+        timeout: 10s
+        retries: 5
+        start_period: 90s
 
-  web-proxy:
-    image: nginx:1.19
-    ports:
-      - 80:80
-      - 443:443
-    depends_on:
-      app:
-        condition: service_healthy
-    volumes:
-      - ./nginx/nginx.conf:/etc/nginx/nginx.conf
-    networks:
-      - event-planner-networks
+    # ml_worker:
+    #   build: ./app/ml_worker/
+    #   container_name: event-planner-ml-worker
+    #   restart: unless-stopped
+    #   env_file:
+    #   - .env
+    #   volumes:
+    #     - ./app/ml_worker:/app
+    #   depends_on:
+    #     - db
+    #     - rabbitmq
+    #   networks:
+    #     - event-planner-networks
 
-  # rabbitmq:
-  #   image: rabbitmq:management
-  #   ports:
-  #     - 15672:15672
-  #     - 5672:5672
-  #   volumes:
-  #   - rabbitmq_volume:/var/lib/rabbitmq
-  #   restart: on-failure 
+    # Воркер 1
+    ml_worker_1:
+      build: ./app/ml_worker/
+      container_name: event-planner-ml-worker-1
+      restart: unless-stopped
+      env_file:
+        - .env
+      volumes:
+        - ./app:/app
+      depends_on:
+        - db
+        - rabbitmq
+      networks:
+        - event-planner-networks
+
+    # Воркер 2
+    ml_worker_2:
+      build: ./app/ml_worker/
+      container_name: event-planner-ml-worker-2
+      restart: unless-stopped
+      env_file:
+        - .env
+      volumes:
+        - ./app:/app
+      depends_on:
+        - db
+        - rabbitmq
+      networks:
+        - event-planner-networks
+
+    # Воркер 3
+    ml_worker_3:
+      build: ./app/ml_worker/
+      container_name: event-planner-ml-worker-3
+      restart: unless-stopped
+      env_file:
+        - .env
+      volumes:
+        - ./app:/app
+      depends_on:
+        - db
+        - rabbitmq
+      networks:
+        - event-planner-networks
+
+    web-proxy:
+      image: nginx:1.19
+      ports:
+        - 80:80
+        - 443:443
+      depends_on:
+        app:
+          condition: service_healthy
+      volumes:
+        - ./nginx/nginx.conf:/etc/nginx/nginx.conf
+      networks:
+        - event-planner-networks
 
 
-  db:
-    image: postgres:16-alpine
-    container_name: event-planner-db
-    restart: unless-stopped
-    volumes: 
-    - database_volume:/var/lib/postgresql/data
-    environment:
-      POSTGRES_USER: ${DB_USER}
-      POSTGRES_PASSWORD: ${DB_PASS}
-      POSTGRES_DB: ${DB_NAME}
-    ports:
-      - "5432:5432"
-    networks:
-      - event-planner-networks
+    db:
+      image: postgres:16-alpine
+      container_name: event-planner-db
+      restart: unless-stopped
+      volumes: 
+      - database_volume:/var/lib/postgresql/data
+      environment:
+        - POSTGRES_USER=${DB_USER}
+        - POSTGRES_PASSWORD=${DB_PASS}
+        - POSTGRES_DB=${DB_NAME}
+      ports:
+        - "5432:5432"
+      networks:
+        - event-planner-networks
+      healthcheck:
+        test: ["CMD-SHELL", "pg_isready -U postgres -d sa -h localhost"]
+        interval: 30s
+        timeout: 10s
+        retries: 5
+        start_period: 60s
 
-volumes:
-  # rabbitmq_volume:
-  database_volume:
+    rabbitmq:
+      image: rabbitmq:3.13.1-management-alpine
+      container_name: rabbitmq_for_planner
+      hostname: rabbitmq
+      restart: unless-stopped
+      environment:
+        - RABBITMQ_DEFAULT_USER=${RABBITMQ_USER}
+        - RABBITMQ_DEFAULT_PASS=${RABBITMQ_PASS}
+        - RABBITMQ_SERVER_ADDITIONAL_ERL_ARGS=-rabbit disk_free_limit 2147483648
+      volumes:
+        - rabbitmq_volume:/var/lib/rabbitmq
+      ports:
+        - "15672:15672"  # Management UI
+        - "5672:5672"    # AMQP protocol
+      healthcheck:
+        test: ["CMD", "rabbitmq-diagnostics", "check_running"]
+        interval: 30s
+        timeout: 10s
+        retries: 3
+      networks:
+        - event-planner-networks
 
-networks:
-  event-planner-networks:
-    name: event-planner-networks
-    driver: bridge
+    ollama:
+      image: ollama/ollama:latest
+      container_name: ollama
+      ports:
+        - "11435:11435"
+      volumes:
+        - ollama_data:/root/.ollama
+      restart: unless-stopped
+      networks:
+        - event-planner-networks
+      healthcheck:
+        test: ["CMD", "curl", "-f", "http://localhost:11435/api/version"]
+        interval: 30s
+        timeout: 10s
+        retries: 3
+        start_period: 60s
+
+  volumes:
+    rabbitmq_volume:
+    database_volume:
+    ollama_data:
+
+  networks:
+    event-planner-networks:
+      name: event-planner-networks
+      driver: bridge

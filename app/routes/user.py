@@ -2,7 +2,6 @@ from fastapi import APIRouter, HTTPException, status, Depends
 from database.database import get_session
 from models.user_log_aut import UserCreateLogin
 from services.user_service import UserService
-from services.transaction_service import TransactionService
 from models.user import User
 from typing import Dict, List
 import logging
