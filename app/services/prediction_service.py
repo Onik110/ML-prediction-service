@@ -17,3 +17,4 @@ class PredictionService:
             .where(MLPrediction.user_id == user_id)
             .order_by(MLPrediction.timestamp.desc())
         ).all()
+

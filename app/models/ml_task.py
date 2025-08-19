@@ -17,7 +17,9 @@ class MLTask(SQLModel, table=True):
     input_data: str
     status: TaskStatus = Field(default=TaskStatus.PENDING)
     created_at: datetime = Field(default_factory=datetime.now)
+    updated_at: datetime = Field(default_factory=datetime.now)
     completed_at: Optional[datetime] = None
+    result_id: int | None = None
 
     user: Optional["User"] = Relationship(back_populates="ml_tasks")
 

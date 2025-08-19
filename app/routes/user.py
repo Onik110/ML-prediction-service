@@ -10,6 +10,9 @@ logger = logging.getLogger(__name__)
 
 user_route = APIRouter()
 
+
+
+
 @user_route.post(
     '/signup',
     response_model=Dict[str, str],

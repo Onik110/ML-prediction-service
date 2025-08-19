@@ -12,10 +12,6 @@
       depends_on:
         db:
           condition: service_healthy
-        # ollama:
-        #   condition: service_healthy
-        # rabbitmq:
-        #   condition: service_healthy
       networks:
         - event-planner-networks
       healthcheck:
@@ -24,20 +20,6 @@
         timeout: 10s
         retries: 5
         start_period: 90s
-
-    # ml_worker:
-    #   build: ./app/ml_worker/
-    #   container_name: event-planner-ml-worker
-    #   restart: unless-stopped
-    #   env_file:
-    #   - .env
-    #   volumes:
-    #     - ./app/ml_worker:/app
-    #   depends_on:
-    #     - db
-    #     - rabbitmq
-    #   networks:
-    #     - event-planner-networks
 
     # Воркер 1
     ml_worker_1:
@@ -49,10 +31,16 @@
       volumes:
         - ./app:/app
       depends_on:
-        - db
-        - rabbitmq
+        db:
+          condition: service_healthy
+        rabbitmq:
+          condition: service_healthy
+        ollama:
+          condition: service_started
       networks:
         - event-planner-networks
+      environment:
+      - PYTHONPATH=/app 
 
     # Воркер 2
     ml_worker_2:
@@ -64,10 +52,16 @@
       volumes:
         - ./app:/app
       depends_on:
-        - db
-        - rabbitmq
+        db:
+          condition: service_healthy
+        rabbitmq:
+          condition: service_healthy
+        ollama:
+          condition: service_started
       networks:
         - event-planner-networks
+      environment:
+      - PYTHONPATH=/app 
 
     # Воркер 3
     ml_worker_3:
@@ -79,10 +73,16 @@
       volumes:
         - ./app:/app
       depends_on:
-        - db
-        - rabbitmq
+        db:
+          condition: service_healthy
+        rabbitmq:
+          condition: service_healthy
+        ollama:
+          condition: service_started
       networks:
         - event-planner-networks
+      environment:
+      - PYTHONPATH=/app  
 
     web-proxy:
       image: nginx:1.19
@@ -143,20 +143,20 @@
 
     ollama:
       image: ollama/ollama:latest
-      container_name: ollama
+      container_name: event-planner-ollama
       ports:
-        - "11435:11435"
+        - "11434:11434"
       volumes:
         - ollama_data:/root/.ollama
       restart: unless-stopped
       networks:
         - event-planner-networks
-      healthcheck:
-        test: ["CMD", "curl", "-f", "http://localhost:11435/api/version"]
-        interval: 30s
-        timeout: 10s
-        retries: 3
-        start_period: 60s
+      # healthcheck:
+      #   test: ["CMD", "curl", "-f", "http://localhost:11434/api/tags"]
+      #   interval: 30s
+      #   timeout: 10s
+      #   retries: 5
+      #   start_period: 60s
 
   volumes:
     rabbitmq_volume:
