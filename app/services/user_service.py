@@ -48,6 +48,7 @@ class UserService:
         user = User(
             email=email,
             password=self._hash_password(password)
+            
         )
         self.session.add(user)
         self.session.commit()

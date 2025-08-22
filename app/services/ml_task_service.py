@@ -45,3 +45,36 @@ class MLTaskService:
                 return {"status": "DONE", "message": "Result not found"}
         else:
             return {"status": task.status.value}
+
+
+
+    def get_task_history(self, user_id: int):
+
+        tasks = (
+            self.session.query(MLTask)
+            .filter(MLTask.user_id == user_id)
+            .order_by(MLTask.created_at.asc()) 
+            .all()
+        )
+        
+        result = []
+        for task in tasks:
+            # Определяем текст ответа
+            if task.status == TaskStatus.DONE and task.result_id:
+                prediction = self.session.get(MLPrediction, task.result_id)
+                prediction_result = prediction.prediction_result if prediction else "Ответ недоступен"
+            elif task.status == TaskStatus.FAILED:
+                prediction_result = "Задача завершилась с ошибкой"
+            else:
+                prediction_result = "Ответ в обработке..."
+
+            result.append({
+                "id": task.id,
+                "input_data": task.input_data,
+                "prediction_result": prediction_result,
+                "model_name": task.model_name,
+                "status": task.status.value,
+                "timestamp": task.created_at.isoformat()
+            })
+        
+        return result

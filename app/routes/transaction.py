@@ -9,7 +9,7 @@ logger = logging.getLogger(__name__)
 transaction_route = APIRouter()
 
 # просмотр истории предсказаний
-@transaction_route.get("")
+@transaction_route.get("/{user_id}")
 async def view_transactions(user_id: int, session=Depends(get_session)):
     transaction = TransactionService(session)
     try:

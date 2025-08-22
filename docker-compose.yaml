@@ -1,6 +1,6 @@
-  # version: '3'
-  services:
-    app:
+version: '3.8'
+services:
+  app:
       build: ./app/
       container_name: event-planner-app
       env_file:
@@ -22,7 +22,7 @@
         start_period: 90s
 
     # Воркер 1
-    ml_worker_1:
+  ml_worker_1:
       build: ./app/ml_worker/
       container_name: event-planner-ml-worker-1
       restart: unless-stopped
@@ -43,7 +43,7 @@
       - PYTHONPATH=/app 
 
     # Воркер 2
-    ml_worker_2:
+  ml_worker_2:
       build: ./app/ml_worker/
       container_name: event-planner-ml-worker-2
       restart: unless-stopped
@@ -64,7 +64,7 @@
       - PYTHONPATH=/app 
 
     # Воркер 3
-    ml_worker_3:
+  ml_worker_3:
       build: ./app/ml_worker/
       container_name: event-planner-ml-worker-3
       restart: unless-stopped
@@ -84,7 +84,7 @@
       environment:
       - PYTHONPATH=/app  
 
-    web-proxy:
+  web-proxy:
       image: nginx:1.19
       ports:
         - 80:80
@@ -98,7 +98,7 @@
         - event-planner-networks
 
 
-    db:
+  db:
       image: postgres:16-alpine
       container_name: event-planner-db
       restart: unless-stopped
@@ -119,7 +119,7 @@
         retries: 5
         start_period: 60s
 
-    rabbitmq:
+  rabbitmq:
       image: rabbitmq:3.13.1-management-alpine
       container_name: rabbitmq_for_planner
       hostname: rabbitmq
@@ -141,7 +141,7 @@
       networks:
         - event-planner-networks
 
-    ollama:
+  ollama:
       image: ollama/ollama:latest
       container_name: event-planner-ollama
       ports:
@@ -151,19 +151,28 @@
       restart: unless-stopped
       networks:
         - event-planner-networks
-      # healthcheck:
-      #   test: ["CMD", "curl", "-f", "http://localhost:11434/api/tags"]
-      #   interval: 30s
-      #   timeout: 10s
-      #   retries: 5
-      #   start_period: 60s
 
-  volumes:
-    rabbitmq_volume:
-    database_volume:
-    ollama_data:
+  streamlit:
+      build: ./app/streamlit_app
+      container_name: event-planner-streamlit
+      ports:
+        - "8501:8501" 
+      env_file:
+        - ./app/.env 
+      environment:
+        - PYTHONPATH=/app
+      # depends_on:
+      #   app:
+      #     condition: service_healthy
+      networks:
+        - event-planner-networks
 
-  networks:
-    event-planner-networks:
-      name: event-planner-networks
-      driver: bridge
+volumes:
+  rabbitmq_volume:
+  database_volume:
+  ollama_data:
+
+networks:
+  event-planner-networks:
+    name: event-planner-networks
+    driver: bridge

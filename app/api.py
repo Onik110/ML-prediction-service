@@ -1,4 +1,5 @@
 from fastapi import FastAPI
+from fastapi.middleware.cors import CORSMiddleware
 from database.config import get_settings
 from database.database import init_db
 from routes.home import home_route
@@ -22,6 +23,15 @@ def create_application() -> FastAPI:
         redoc_url="/api/redoc"
 
     )
+
+
+    app.add_middleware(
+    CORSMiddleware,
+    allow_origins=["http://localhost:8501"],  # ← Streamlit
+    allow_credentials=True,
+    allow_methods=["*"],
+    allow_headers=["*"],
+)
 
     app.include_router(home_route, tags=['Home']) 
     app.include_router(user_route, prefix='/api/users', tags=['Users']) 

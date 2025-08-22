@@ -2,6 +2,9 @@ from fastapi import APIRouter, HTTPException, status, Depends
 from database.database import get_session
 from services.balance_service import BalanceService
 from services.user_service import UserService
+from models.user import User
+from models.top_up_balance import TopUpRequest
+from auth.authenticate import get_current_user
 import logging
 
 logger = logging.getLogger(__name__)
@@ -9,7 +12,7 @@ logger = logging.getLogger(__name__)
 balance_route = APIRouter()
 
 # просмотр баланса 
-@balance_route.get("")
+@balance_route.get("/{user_id}")
 async def view_balance(user_id: int, session=Depends(get_session)):
     user_service = UserService(session)
     balance_service = BalanceService(session)
@@ -25,24 +28,35 @@ async def view_balance(user_id: int, session=Depends(get_session)):
     return {"user_id": user_id, "balance": balance}
 
 
-# пополнение баланса
-@balance_route.post('/top-up')
-async def top_up_balance(email: str, amount: int, session=Depends(get_session)):
-    user_service = UserService(session)
-    balance_service = BalanceService(session)
+@balance_route.post('/top_up')
+async def top_up_balance(
+    request: TopUpRequest,
+    current_user: User = Depends(get_current_user),  
+    session=Depends(get_session)
+):
+    amount = request.amount
 
-    user = user_service.get_by_email(email)
-    if not user:
-        raise HTTPException(
-            status_code=status.HTTP_404_NOT_FOUND,
-            detail=f"User with email {email} not found"
-        )
-    try:
-        balance_service.top_up(user, amount)
-    except Exception as e:
+    if amount <= 0:
         raise HTTPException(
             status_code=status.HTTP_400_BAD_REQUEST,
-            detail="The amount must be an integer greater than 0"
+            detail="Сумма должна быть больше 0"
         )
-    return {"message": f"Balance for user {email} successfully topped up by {amount}"}
 
+    try:
+        balance_service = BalanceService(session)
+        balance_service.top_up(current_user, amount)
+        return {"message": f"Баланс успешно пополнен на {amount}"}
+    except Exception as e:
+        raise HTTPException(
+            status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
+            detail=str(e)
+        )
+    
+@balance_route.get("/me")
+async def view_own_balance(
+    current_user: User = Depends(get_current_user),
+    session=Depends(get_session)
+):
+    balance_service = BalanceService(session)
+    balance = balance_service.get_balance(current_user)
+    return {"user_id": current_user.id, "balance": balance}

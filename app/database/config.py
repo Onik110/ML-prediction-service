@@ -13,7 +13,8 @@ class Settings(BaseSettings):
     APP_NAME: Optional[str] = None
     APP_DESCRIPTION: Optional[str] = None
     API_VERSION: Optional[str] = None
-    
+    COOKIE_NAME: Optional[str] = None
+    SECRET_KEY: Optional[str] = None
 
     @property
     def DATABASE_URL(self):

@@ -1,6 +1,13 @@
-from pydantic import BaseModel
+from pydantic import BaseModel, Field
 
 class TaskRequest(BaseModel):
-    user_id: int
-    model_name: str = "llama3:latest"
-    input_data: str
+    input_data: str = Field(
+        ..., 
+        min_length=1, 
+        max_length=1000,
+        description="Текст для обработки"
+    )
+    model_name: str = Field(
+        "llama3:latest", 
+        description="Имя модели"
+    )
