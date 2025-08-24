@@ -1,4 +1,4 @@
-version: '3.8'
+#version: '3'
 services:
   app:
       build: ./app/
@@ -19,7 +19,7 @@ services:
         interval: 30s
         timeout: 10s
         retries: 5
-        start_period: 90s
+        start_period: 120s
 
     # Воркер 1
   ml_worker_1:
@@ -161,11 +161,31 @@ services:
         - ./app/.env 
       environment:
         - PYTHONPATH=/app
-      # depends_on:
-      #   app:
-      #     condition: service_healthy
       networks:
         - event-planner-networks
+  
+  tests:
+    build: ./app/
+    container_name: event-planner-tests
+    command: >
+      sh -c "
+      echo 'Ожидаем запуска app...'
+      while ! curl -f http://app:8080/api/health; do
+        sleep 2
+      done
+      echo 'app готов! Запускаем тесты...'
+
+      pip install pytest requests
+      cd /app
+      python -m pytest tests/ -v --tb=short
+      "
+    volumes:
+      - ./app:/app
+    depends_on:
+      app:
+        condition: service_healthy
+    networks:
+      - event-planner-networks
 
 volumes:
   rabbitmq_volume:
