@@ -14,3 +14,4 @@ streamlit==1.48.1
 requests
 dotenv
 python-multipart
+pytest
