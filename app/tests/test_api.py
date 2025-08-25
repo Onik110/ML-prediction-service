@@ -4,7 +4,7 @@ import uuid
 
 BASE_URL = "http://localhost:8080/api"
 
-def test_01_signup_existing_user():
+def test_signup_existing_user():
     email = f"existing_{uuid.uuid4().hex[:8]}@example.com"
     password = "strongpassword123"
 
@@ -17,7 +17,7 @@ def test_01_signup_existing_user():
     assert second.status_code == 400
 
 
-def test_02_get_user_info(auth_token, test_user):
+def test_get_user_info(auth_token, test_user):
     """GET /users/me — проверка авторизации"""
     headers = {"Authorization": f"Bearer {auth_token}"}
     resp = requests.get(f"{BASE_URL}/users/me", headers=headers)
@@ -26,30 +26,39 @@ def test_02_get_user_info(auth_token, test_user):
     assert data["email"] == test_user["email"]
 
 
-def test_03_top_up_balance(auth_token):
-    """Пополнение баланса на 100"""
+def test_top_up_balance(auth_token):
+    """Тест: пополнение баланса и проверка точной суммы по user_id"""
     headers = {"Authorization": f"Bearer {auth_token}"}
-    resp = requests.post(
+
+    user_resp = requests.get(f"{BASE_URL}/users/me", headers=headers)
+    assert user_resp.status_code == 200
+    user_id = user_resp.json()["id"]
+
+    balance_before_resp = requests.get(
+        f"{BASE_URL}/balance/{user_id}",
+        headers=headers
+    )
+    assert balance_before_resp.status_code == 200
+    balance_before = balance_before_resp.json()["balance"]
+
+    top_up_resp = requests.post(
         f"{BASE_URL}/balance/top_up",
         json={"amount": 100},
         headers=headers
     )
-    assert resp.status_code == 200
+    assert top_up_resp.status_code == 200
 
+    balance_after_resp = requests.get(
+        f"{BASE_URL}/balance/{user_id}",
+        headers=headers
+    )
+    assert balance_after_resp.status_code == 200
+    balance_after = balance_after_resp.json()["balance"]
 
-def test_04_check_balance(auth_token):
-    """Проверка баланса после пополнения"""
-    headers = {"Authorization": f"Bearer {auth_token}"}
-    user_resp = requests.get(f"{BASE_URL}/users/me", headers=headers)
-    user_id = user_resp.json()["id"]
+    assert balance_after == balance_before + 100, \
+        f"Ожидалось {balance_before + 100}, получено {balance_after}"
 
-    balance_resp = requests.get(f"{BASE_URL}/balance/{user_id}", headers=headers)
-    assert balance_resp.status_code == 200
-    balance = balance_resp.json()["balance"]
-    assert balance >= 100  
-
-
-def test_05_send_ml_task(auth_token):
+def test_send_ml_task(auth_token):
     """Отправка ML-задачи — списание 10 кредитов"""
     headers = {"Authorization": f"Bearer {auth_token}"}
     user_resp = requests.get(f"{BASE_URL}/users/me", headers=headers)
@@ -69,7 +78,7 @@ def test_05_send_ml_task(auth_token):
     assert task_id > 0
 
 
-def test_06_check_balance_after_task(auth_token):
+def test_check_balance_after_task(auth_token):
     """Баланс должен уменьшиться на 10"""
     headers = {"Authorization": f"Bearer {auth_token}"}
     user_resp = requests.get(f"{BASE_URL}/users/me", headers=headers)
@@ -83,7 +92,7 @@ def test_06_check_balance_after_task(auth_token):
     assert balance >= 90 
 
 
-def test_07_get_predictions_history(auth_token):
+def test_get_predictions_history(auth_token):
     """Проверка истории запросов"""
     headers = {"Authorization": f"Bearer {auth_token}"}
     user_resp = requests.get(f"{BASE_URL}/users/me", headers=headers)
