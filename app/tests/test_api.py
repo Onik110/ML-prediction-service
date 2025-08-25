@@ -79,9 +79,10 @@ def test_send_ml_task(auth_token):
 
 
 def test_check_balance_after_task(auth_token):
-    """Баланс должен уменьшиться на 10"""
+    """После ML-запроса баланс уменьшается ровно на 10"""
     headers = {"Authorization": f"Bearer {auth_token}"}
     user_resp = requests.get(f"{BASE_URL}/users/me", headers=headers)
+    assert user_resp.status_code == 200
     user_id = user_resp.json()["id"]
 
     time.sleep(3)
@@ -89,7 +90,10 @@ def test_check_balance_after_task(auth_token):
     balance_resp = requests.get(f"{BASE_URL}/balance/{user_id}", headers=headers)
     assert balance_resp.status_code == 200
     balance = balance_resp.json()["balance"]
-    assert balance >= 90 
+
+    expected_balance = 100 - 10  
+    assert balance == expected_balance, \
+        f"Ожидался баланс {expected_balance}, но получен {balance}"
 
 
 def test_get_predictions_history(auth_token):
